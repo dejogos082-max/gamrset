@@ -27,38 +27,34 @@ jobs:
           set -euo pipefail
           mkdir -p work/OpenTTD work/OpenGFX work/OpenMSX work/OpenSFX source-archives
 
-          # Keep the original archives grouped instead of cluttering the project root.
           for archive in OpenTTD-master.zip opengfx-8.0-all.zip openmsx-0.4.2-all.zip opensfx-1.0.3-all.zip; do
-            if [ -f "$archive" ]; then
-              mv "$archive" source-archives/
-            fi
+            if [ -f "$archive" ]; then mv "$archive" source-archives/; fi
           done
 
-          unzip -q source-archives/OpenTTD-master.zip -d work/OpenTTD
-          unzip -q source-archives/opengfx-8.0-all.zip -d work/OpenGFX
-          unzip -q source-archives/openmsx-0.4.2-all.zip -d work/OpenMSX
-          unzip -q source-archives/opensfx-1.0.3-all.zip -d work/OpenSFX
+          # -o makes extraction non-interactive when the archive already exists.
+          unzip -oq source-archives/OpenTTD-master.zip -d work/OpenTTD
+          unzip -oq source-archives/opengfx-8.0-all.zip -d work/OpenGFX
+          unzip -oq source-archives/openmsx-0.4.2-all.zip -d work/OpenMSX
+          unzip -oq source-archives/opensfx-1.0.3-all.zip -d work/OpenSFX
 
           tar -xf work/OpenGFX/opengfx-8.0.tar -C work/OpenGFX
           tar -xf work/OpenMSX/openmsx-0.4.2.tar -C work/OpenMSX
           tar -xf work/OpenSFX/opensfx-1.0.3.tar -C work/OpenSFX
 
-          # Import source, preserving this repository's own Actions configuration.
           rsync -a --exclude='.git' --exclude='.github' work/OpenTTD/OpenTTD-master/ ./
 
-          # Flatten each extracted data package into its corresponding clean base folder.
           mkdir -p bases/opengfx bases/openmsx bases/opensfx
           rsync -a work/OpenGFX/opengfx-8.0/ bases/opengfx/
           rsync -a work/OpenMSX/openmsx-0.4.2/ bases/openmsx/
           rsync -a work/OpenSFX/opensfx-1.0.3/ bases/opensfx/
 
-          # Temporary extraction data must never be committed.
           rm -rf work
-
-          echo "Project root:"
-          ls -la
-          echo "Base data:"
-          du -sh bases/*
+          test -f CMakeLists.txt
+          test -d src
+          test -f bases/opengfx/ogfx1_base.grf
+          test -f bases/openmsx/openmsx.obg
+          test -f bases/opensfx/opensfx.obg
+          echo "Extraction and basic structure checks passed."
 
       - name: Commit organized project to repository root
         shell: bash

@@ -1,0 +1,42 @@
+name: Extract OpenTTD source and assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/extract-assets.yml"
+      - "OpenTTD-master.zip"
+      - "opengfx-8.0-all.zip"
+      - "openmsx-0.4.2-all.zip"
+      - "opensfx-1.0.3-all.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract source and assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p extracted/OpenTTD extracted/OpenGFX extracted/OpenMSX extracted/OpenSFX
+          unzip -q OpenTTD-master.zip -d extracted/OpenTTD
+          unzip -q opengfx-8.0-all.zip -d extracted/OpenGFX
+          unzip -q openmsx-0.4.2-all.zip -d extracted/OpenMSX
+          unzip -q opensfx-1.0.3-all.zip -d extracted/OpenSFX
+          echo "Extração concluída:"
+          du -sh extracted/*
+
+      - name: Upload extracted files as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamrset-extracted-openttd-assets
+          path: extracted/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14

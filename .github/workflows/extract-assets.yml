@@ -29,21 +29,20 @@ jobs:
           unzip -q opengfx-8.0-all.zip -d work/OpenGFX
           unzip -q openmsx-0.4.2-all.zip -d work/OpenMSX
           unzip -q opensfx-1.0.3-all.zip -d work/OpenSFX
-
           tar -xf work/OpenGFX/opengfx-8.0.tar -C work/OpenGFX
           tar -xf work/OpenMSX/openmsx-0.4.2.tar -C work/OpenMSX
           tar -xf work/OpenSFX/opensfx-1.0.3.tar -C work/OpenSFX
 
-          # Put the actual OpenTTD source project directly at repository root.
-          rsync -a --exclude='.git' work/OpenTTD/OpenTTD-master/ ./
+          # Import upstream source, but do not overwrite this repository's GitHub
+          # Actions configuration (the runner token cannot push workflow files).
+          rsync -a --exclude='.git' --exclude='.github' work/OpenTTD/OpenTTD-master/ ./
 
-          # Keep separately installable game data in clearly named root folders.
           mkdir -p bases/opengfx bases/openmsx bases/opensfx
           rsync -a --exclude='*.tar' work/OpenGFX/ bases/opengfx/
           rsync -a --exclude='*.tar' work/OpenMSX/ bases/openmsx/
           rsync -a --exclude='*.tar' work/OpenSFX/ bases/opensfx/
 
-          echo "Root project files:"
+          echo "Project root:"
           ls -la
           echo "Base data:"
           du -sh bases/*

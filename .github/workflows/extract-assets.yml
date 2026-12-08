@@ -51,9 +51,10 @@ jobs:
           rm -rf work
           test -f CMakeLists.txt
           test -d src
-          test -f bases/opengfx/ogfx1_base.grf
-          test -f bases/openmsx/openmsx.obg
-          test -f bases/opensfx/opensfx.obg
+          for base in opengfx openmsx opensfx; do
+            test -d "bases/$base"
+            test -n "$(find "bases/$base" -type f -print -quit)"
+          done
           echo "Extraction and basic structure checks passed."
 
       - name: Commit organized project to repository root

@@ -20,7 +20,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract source and assets
+      - name: Extract source and asset packages
         shell: bash
         run: |
           set -euo pipefail
@@ -29,10 +29,17 @@ jobs:
           unzip -q opengfx-8.0-all.zip -d extracted/OpenGFX
           unzip -q openmsx-0.4.2-all.zip -d extracted/OpenMSX
           unzip -q opensfx-1.0.3-all.zip -d extracted/OpenSFX
-          echo "Extração concluída:"
-          du -sh extracted/*
 
-      - name: Upload extracted files as artifact
+          # These asset ZIPs are wrappers containing the actual .tar data packages.
+          tar -xf extracted/OpenGFX/opengfx-8.0.tar -C extracted/OpenGFX
+          tar -xf extracted/OpenMSX/openmsx-0.4.2.tar -C extracted/OpenMSX
+          tar -xf extracted/OpenSFX/opensfx-1.0.3.tar -C extracted/OpenSFX
+
+          echo "Extraction inventory:"
+          du -sh extracted/*
+          find extracted -maxdepth 3 -type f | head -80
+
+      - name: Upload fully extracted source and assets
         uses: actions/upload-artifact@v4
         with:
           name: gamrset-extracted-openttd-assets

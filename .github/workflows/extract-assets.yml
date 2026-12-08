@@ -1,4 +1,4 @@
-name: Extract OpenTTD source and assets
+name: Extract and organize OpenTTD project
 
 on:
   workflow_dispatch:
@@ -11,39 +11,70 @@ on:
       - "opensfx-1.0.3-all.zip"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  extract:
+  extract-and-organize:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract source and asset packages
+      - name: Extract source and game data
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p extracted/OpenTTD extracted/OpenGFX extracted/OpenMSX extracted/OpenSFX
-          unzip -q OpenTTD-master.zip -d extracted/OpenTTD
-          unzip -q opengfx-8.0-all.zip -d extracted/OpenGFX
-          unzip -q openmsx-0.4.2-all.zip -d extracted/OpenMSX
-          unzip -q opensfx-1.0.3-all.zip -d extracted/OpenSFX
+          mkdir -p work/OpenTTD work/OpenGFX work/OpenMSX work/OpenSFX
+          unzip -q OpenTTD-master.zip -d work/OpenTTD
+          unzip -q opengfx-8.0-all.zip -d work/OpenGFX
+          unzip -q openmsx-0.4.2-all.zip -d work/OpenMSX
+          unzip -q opensfx-1.0.3-all.zip -d work/OpenSFX
 
-          # These asset ZIPs are wrappers containing the actual .tar data packages.
-          tar -xf extracted/OpenGFX/opengfx-8.0.tar -C extracted/OpenGFX
-          tar -xf extracted/OpenMSX/openmsx-0.4.2.tar -C extracted/OpenMSX
-          tar -xf extracted/OpenSFX/opensfx-1.0.3.tar -C extracted/OpenSFX
+          tar -xf work/OpenGFX/opengfx-8.0.tar -C work/OpenGFX
+          tar -xf work/OpenMSX/openmsx-0.4.2.tar -C work/OpenMSX
+          tar -xf work/OpenSFX/opensfx-1.0.3.tar -C work/OpenSFX
 
-          echo "Extraction inventory:"
-          du -sh extracted/*
-          find extracted -maxdepth 3 -type f | head -80
+          # Put the actual OpenTTD source project directly at repository root.
+          rsync -a --exclude='.git' work/OpenTTD/OpenTTD-master/ ./
 
-      - name: Upload fully extracted source and assets
+          # Keep separately installable game data in clearly named root folders.
+          mkdir -p bases/opengfx bases/openmsx bases/opensfx
+          rsync -a --exclude='*.tar' work/OpenGFX/ bases/opengfx/
+          rsync -a --exclude='*.tar' work/OpenMSX/ bases/openmsx/
+          rsync -a --exclude='*.tar' work/OpenSFX/ bases/opensfx/
+
+          echo "Root project files:"
+          ls -la
+          echo "Base data:"
+          du -sh bases/*
+
+      - name: Commit organized project to repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- .
+          if git diff --cached --quiet; then
+            echo "No project changes to commit."
+          else
+            git commit -m "Extract and organize OpenTTD project at repository root"
+            git push
+          fi
+
+      - name: Upload organized project snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: gamrset-extracted-openttd-assets
-          path: extracted/
-          if-no-files-found: error
+          name: gamrset-organized-openttd-project
+          path: |
+            CMakeLists.txt
+            README.md
+            src/
+            bin/
+            bases/
+            docs/
+            os/
+            media/
+          if-no-files-found: warn
           compression-level: 1
           retention-days: 14
